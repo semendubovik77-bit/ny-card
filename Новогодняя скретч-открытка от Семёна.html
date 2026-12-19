@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>С Новым годом! — Открытка от Семёна</title>
+  <style>
+    :root {
+      --bg-top: #061822;
+      --bg-mid: #0a2a2a;
+      --bg-bot: #041016;
+      --gold-light: #fff3c4;
+      --gold-main: #eab308;
+      --text-main: #f8fafc;
+      --text-muted: rgba(241, 245, 249, 0.74);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(234, 179, 8, 0.14), transparent 42%),
+        radial-gradient(circle at 80% 88%, rgba(20, 184, 166, 0.18), transparent 46%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      overflow-x: hidden;
+    }
+
+    /* Лёгкий фоновый canvas для снежинок и конфетти */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 20px 16px 28px;
+    }
+
+    .header {
+      text-align: center;
+      max-width: 380px;
+    }
+
+    .title {
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #fffdf0 0%, #f5c95e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Рамка карточки */
+    .card-shell {
+      width: min(92vw, 356px);
+      padding: 10px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255, 243, 196, 0.28), rgba(255, 255, 255, 0.05));
+      border: 1px solid rgba(255, 231, 163, 0.3);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .scratch-area {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0c2330;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Внутренняя открытка под скретч-слоем */
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 20px 22px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255, 232, 163, 0.24), transparent 56%),
+        radial-gradient(circle at 80% 85%, rgba(45, 212, 191, 0.14), transparent 48%),
+        linear-gradient(155deg, #0c2330 0%, #103632 54%, #091822 100%);
+      border: 1px solid rgba(255, 231, 163, 0.26);
+      border-radius: 18px;
+      box-shadow: inset 0 0 0 8px rgba(255, 231, 163, 0.05);
+    }
+
+    .card-tree-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .card-tree {
+      width: clamp(104px, 31vw, 134px);
+      height: auto;
+    }
+
+    .card-heading {
+      font-size: clamp(1.5rem, 6vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      background: linear-gradient(180deg, #fff9e6 0%, #ebc063 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .wish-box {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 231, 163, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .wish-text {
+      font-size: clamp(0.95rem, 3.8vw, 1.04rem);
+      line-height: 1.48;
+      color: rgba(248, 250, 252, 0.95);
+      font-weight: 500;
+    }
+
+    .card-signature {
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--gold-light);
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 231, 163, 0.22);
+      width: 84%;
+    }
+
+    /* Стираемый слой поверх открытки */
+    #scratch-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      cursor: grab;
+      transition: opacity 0.6s ease;
+      touch-action: none;
+      will-change: opacity;
+    }
+
+    #scratch-canvas:active {
+      cursor: grabbing;
+    }
+
+    #scratch-canvas.revealed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 231, 163, 0.22);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 231, 163, 0.35);
+      background: linear-gradient(180deg, rgba(255, 243, 196, 0.16), rgba(234, 179, 8, 0.1));
+      color: #fff8de;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn:hover {
+      background: linear-gradient(180deg, rgba(255, 243, 196, 0.24), rgba(234, 179, 8, 0.18));
+      border-color: rgba(255, 231, 163, 0.55);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .footer-note {
+      font-size: 0.78rem;
+      color: rgba(226, 232, 240, 0.55);
+      margin-top: 2px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Фоновый слой со снежинками и конфетти -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="header">
+      <h1 class="title">С Новым годом! ✨</h1>
+      <p class="subtitle">Проведи пальцем по карточке, чтобы стереть слой</p>
+    </header>
+
+    <section class="card-shell" aria-label="Скретч-открытка">
+      <div class="scratch-area" id="scratch-area">
+        <!-- Внутренняя праздничная открытка -->
+        <div class="card-inner" id="card-inner">
+          <div class="card-tree-wrap">
+            <svg class="card-tree" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldStar" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#fff8de" />
+                  <stop offset="100%" stop-color="#e5b653" />
+                </linearGradient>
+                <linearGradient id="treeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#349b7a" />
+                  <stop offset="100%" stop-color="#124a3b" />
+                </linearGradient>
+              </defs>
+              <!-- Звезда -->
+              <path d="M110 12 L117 31 L137 33 L122 46 L126 65 L110 55 L94 65 L98 46 L83 33 L103 31 Z" fill="url(#goldStar)" />
+              <!-- Ствол -->
+              <rect x="97" y="176" width="26" height="30" rx="5" fill="#6b4423" />
+              <!-- Ярусы ёлки -->
+              <polygon points="110,50 64,108 156,108" fill="url(#treeGrad)" />
+              <polygon points="110,82 48,146 172,146" fill="url(#treeGrad)" />
+              <polygon points="110,114 34,182 186,182" fill="url(#treeGrad)" />
+              <!-- Гирлянда -->
+              <path d="M84 90 Q110 104 136 92" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <path d="M68 128 Q110 146 152 126" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <path d="M52 166 Q110 184 168 164" fill="none" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <!-- Шарики -->
+              <circle cx="92" cy="95" r="5.5" fill="#ffd166" />
+              <circle cx="128" cy="100" r="5" fill="#ef476f" />
+              <circle cx="80" cy="133" r="6" fill="#ef476f" />
+              <circle cx="136" cy="130" r="6" fill="#ffd166" />
+              <circle cx="108" cy="126" r="4.5" fill="#ffffff" opacity="0.9" />
+              <circle cx="72" cy="168" r="6.5" fill="#ffd166" />
+              <circle cx="116" cy="164" r="6" fill="#ef476f" />
+              <circle cx="148" cy="169" r="5.5" fill="#ffd166" />
+            </svg>
+            <h2 class="card-heading">С Новым годом!</h2>
+          </div>
+
+          <div class="wish-box">
+            <p class="wish-text" id="wish-text"></p>
+          </div>
+
+          <p class="card-signature">от Семёна, увидимся в следующем году</p>
+        </div>
+
+        <!-- Стираемый защитный слой -->
+        <canvas id="scratch-canvas"></canvas>
+      </div>
+    </section>
+
+    <div class="status-pill" id="status-pill">Стёрто: 0%</div>
+
+    <div class="controls">
+      <button type="button" class="btn" id="reset-btn">🔄 Новое пожелание</button>
+    </div>
+
+    <p class="footer-note">Открой на телефоне и потри пальцем ❄️</p>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------------------
+       * 1. Снег и конфетти (лёгкий FX canvas)
+       * ----------------------------------------- */
+      const fxCanvas = document.getElementById("fx-canvas");
+      const fxCtx = fxCanvas.getContext("2d");
+      let fxW = 0;
+      let fxH = 0;
+      const snowflakes = [];
+      const confetti = [];
+
+      function resizeFxCanvas() {
+        // Ограничиваем DPR до 2, чтобы не перегружать GPU на телефонах
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxW = window.innerWidth;
+        fxH = window.innerHeight;
+        fxCanvas.width = Math.floor(fxW * dpr);
+        fxCanvas.height = Math.floor(fxH * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initSnow() {
+        snowflakes.length = 0;
+        const count = Math.min(55, Math.max(28, Math.floor(fxW / 20)));
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * fxW,
+            y: Math.random() * fxH,
+            r: 1.2 + Math.random() * 2.4,
+            vy: 0.4 + Math.random() * 1.0,
+            vx: (Math.random() - 0.5) * 0.5,
+            alpha: 0.28 + Math.random() * 0.52
+          });
+        }
+      }
+
+      function launchConfetti() {
+        const colors = ["#ffd166", "#fff3c4", "#ef476f", "#2dd4bf", "#ffffff", "#f59e0b"];
+        const originX = fxW / 2;
+        const originY = fxH / 2 - 20;
+        for (let i = 0; i < 80; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 3 + Math.random() * 7;
+          confetti.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.2,
+            size: 5 + Math.random() * 5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI,
+            vRot: (Math.random() - 0.5) * 0.24,
+            life: 1,
+            decay: 0.009 + Math.random() * 0.008
+          });
+        }
+      }
+
+      function animateFx() {
+        fxCtx.clearRect(0, 0, fxW, fxH);
+
+        // Снежинки
+        for (let i = 0; i < snowflakes.length; i++) {
+          const s = snowflakes[i];
+          s.y += s.vy;
+          s.x += s.vx + Math.sin(s.y * 0.015) * 0.22;
+          if (s.y > fxH + 6) {
+            s.y = -6;
+            s.x = Math.random() * fxW;
+          }
+          if (s.x > fxW + 6) s.x = -6;
+          if (s.x < -6) s.x = fxW + 6;
+
+          fxCtx.beginPath();
+          fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          fxCtx.fillStyle = "rgba(255, 255, 255, " + s.alpha + ")";
+          fxCtx.fill();
+        }
+
+        // Конфетти
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.vy += 0.14;
+          c.vx *= 0.99;
+          c.rot += c.vRot;
+          c.life -= c.decay;
+
+          if (c.life <= 0) {
+            confetti.splice(i, 1);
+            continue;
+          }
+
+          fxCtx.save();
+          fxCtx.globalAlpha = c.life;
+          fxCtx.translate(c.x, c.y);
+          fxCtx.rotate(c.rot);
+          fxCtx.fillStyle = c.color;
+          fxCtx.fillRect(-c.size / 2, -c.size / 4, c.size, c.size / 2);
+          fxCtx.restore();
+        }
+
+        requestAnimationFrame(animateFx);
+      }
+
+      /* -----------------------------------------
+       * 2. Пожелания и оптимизированный скретч
+       * ----------------------------------------- */
+      const scratchArea = document.getElementById("scratch-area");
+      const scratchCanvas = document.getElementById("scratch-canvas");
+      const scratchCtx = scratchCanvas.getContext("2d", { willReadFrequently: true });
+      const statusPill = document.getElementById("status-pill");
+      const resetBtn = document.getElementById("reset-btn");
+      const wishTextEl = document.getElementById("wish-text");
+
+      const WISHES = [
+        "Пусть в новом году будет море крутых кадров, ярких моментов и поводов искренне улыбаться 📸✨",
+        "Желаю лёгкого года без лишней суеты — чтобы всё получалось красиво и в кайф 🌿",
+        "Пусть рядом всегда будут верные люди, с которыми тепло в любую погоду 🤍",
+        "Пусть даже самые смелые мечты перестанут быть просто планами и уверенно сбываются 🚀",
+        "Побольше уютных тёплых вечеров, вкусного чая и душевных разговоров ☕️❄️",
+        "Пусть приходят крутые идеи и всегда хватает сил и вдохновения их воплощать 💡",
+        "Желаю побольше классных поездок, новых мест и эмоций, которые захочется пересматривать 🧭",
+        "Крепкого здоровья, бодрой энергии и сил на всё, что для тебя по-настоящему важно ✨",
+        "Пусть внутри всегда живёт спокойствие, гармония и уверенность, что всё к лучшему 🌙",
+        "Лови настоящий кайф от каждого дня и замечай, сколько хорошего вокруг 🎁"
+      ];
+
+      let lastWishIndex = -1;
+
+      function setRandomWish() {
+        let nextIndex = Math.floor(Math.random() * WISHES.length);
+        if (WISHES.length > 1 && nextIndex === lastWishIndex) {
+          nextIndex = (nextIndex + 1) % WISHES.length;
+        }
+        lastWishIndex = nextIndex;
+        wishTextEl.textContent = WISHES[nextIndex];
+      }
+
+      let cardW = 0;
+      let cardH = 0;
+      let isDrawing = false;
+      let activePointerId = null;
+      let lastPoint = null;
+      let isRevealed = false;
+      let lastCheckTime = 0;
+      const BRUSH_RADIUS = 22; // ~22px радиус кисти без shadowBlur
+      const CHECK_INTERVAL_MS = 180; // редкая проверка площади для плавности
+      const REVEAL_THRESHOLD = 62;
+
+      function setupScratchLayer() {
+        const rect = scratchArea.getBoundingClientRect();
+        cardW = Math.max(1, Math.round(rect.width));
+        cardH = Math.max(1, Math.round(rect.height));
+
+        // 1:1 к CSS-размеру для быстрой отрисовки и чтения пикселей
+        scratchCanvas.width = cardW;
+        scratchCanvas.height = cardH;
+        scratchCanvas.classList.remove("revealed");
+
+        isRevealed = false;
+        isDrawing = false;
+        activePointerId = null;
+        lastPoint = null;
+        lastCheckTime = 0;
+        statusPill.textContent = "Стёрто: 0%";
+
+        scratchCtx.globalCompositeOperation = "source-over";
+        scratchCtx.shadowBlur = 0;
+
+        // Золотисто-серебристый градиент фольги
+        const grad = scratchCtx.createLinearGradient(0, 0, cardW, cardH);
+        grad.addColorStop(0, "#d4af37");
+        grad.addColorStop(0.28, "#f7e7a9");
+        grad.addColorStop(0.55, "#c59b27");
+        grad.addColorStop(0.8, "#f3e2a0");
+        grad.addColorStop(1, "#a67c1e");
+        scratchCtx.fillStyle = grad;
+        scratchCtx.fillRect(0, 0, cardW, cardH);
+
+        // Текстура диагональных бликов
+        scratchCtx.save();
+        scratchCtx.globalAlpha = 0.14;
+        scratchCtx.strokeStyle = "#ffffff";
+        scratchCtx.lineWidth = 2;
+        for (let i = -cardH; i < cardW + cardH; i += 22) {
+          scratchCtx.beginPath();
+          scratchCtx.moveTo(i, 0);
+          scratchCtx.lineTo(i - cardH * 0.4, cardH);
+          scratchCtx.stroke();
+        }
+        scratchCtx.restore();
+
+        // Мелкие искры на фольге
+        for (let i = 0; i < 42; i++) {
+          const rx = Math.random() * cardW;
+          const ry = Math.random() * cardH;
+          const rr = 0.8 + Math.random() * 1.8;
+          scratchCtx.beginPath();
+          scratchCtx.arc(rx, ry, rr, 0, Math.PI * 2);
+          scratchCtx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.55)" : "rgba(120,80,10,0.22)";
+          scratchCtx.fill();
+        }
+
+        // Текст-подсказка по центру
+        scratchCtx.fillStyle = "rgba(74, 48, 8, 0.86)";
+        scratchCtx.textAlign = "center";
+        scratchCtx.textBaseline = "middle";
+        scratchCtx.font = "700 " + Math.round(cardW * 0.085) + "px -apple-system, BlinkMacSystemFont, sans-serif";
+        scratchCtx.fillText("СТИРАЙ ЗДЕСЬ ✨", cardW / 2, cardH / 2 - 10);
+
+        scratchCtx.fillStyle = "rgba(74, 48, 8, 0.65)";
+        scratchCtx.font = "600 " + Math.round(cardW * 0.044) + "px -apple-system, BlinkMacSystemFont, sans-serif";
+        scratchCtx.fillText("пальцем как лотерейку", cardW / 2, cardH / 2 + 22);
+      }
+
+      function getPointerPos(e) {
+        const rect = scratchCanvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * cardW,
+          y: ((e.clientY - rect.top) / rect.height) * cardH
+        };
+      }
+
+      function scratchTo(pos) {
+        if (isRevealed) return;
+        scratchCtx.globalCompositeOperation = "destination-out";
+        scratchCtx.lineCap = "round";
+        scratchCtx.lineJoin = "round";
+        scratchCtx.lineWidth = BRUSH_RADIUS * 2;
+
+        if (lastPoint) {
+          scratchCtx.beginPath();
+          scratchCtx.moveTo(lastPoint.x, lastPoint.y);
+          scratchCtx.lineTo(pos.x, pos.y);
+          scratchCtx.stroke();
+        } else {
+          scratchCtx.beginPath();
+          scratchCtx.arc(pos.x, pos.y, BRUSH_RADIUS, 0, Math.PI * 2);
+          scratchCtx.fill();
+        }
+
+        lastPoint = pos;
+
+        const now = performance.now();
+        if (now - lastCheckTime >= CHECK_INTERVAL_MS) {
+          lastCheckTime = now;
+          updateProgress();
+        }
+      }
+
+      function updateProgress() {
+        if (isRevealed) return;
+        try {
+          const imgData = scratchCtx.getImageData(0, 0, cardW, cardH).data;
+          let cleared = 0;
+          let total = 0;
+          const step = 32; // проверяем каждый 8-й пиксель — быстро на любом смартфоне
+          for (let i = 3; i < imgData.length; i += step) {
+            total++;
+            if (imgData[i] < 128) cleared++;
+          }
+          const percent = Math.min(100, Math.round((cleared / total) * 100));
+          statusPill.textContent = "Стёрто: " + percent + "%";
+
+          if (percent >= REVEAL_THRESHOLD) {
+            isRevealed = true;
+            scratchCanvas.classList.add("revealed");
+            statusPill.textContent = "С Новым годом! 🎉";
+            launchConfetti();
+          }
+        } catch (err) {
+          // Игнорируем возможные ограничения canvas
+        }
+      }
+
+      // Единые Pointer Events (работают плавно и для пальца, и для мыши)
+      scratchCanvas.addEventListener("pointerdown", function (e) {
+        if (isRevealed) return;
+        isDrawing = true;
+        activePointerId = e.pointerId;
+        lastPoint = null;
+        try {
+          scratchCanvas.setPointerCapture(e.pointerId);
+        } catch (err) {}
+        scratchTo(getPointerPos(e));
+      });
+
+      scratchCanvas.addEventListener("pointermove", function (e) {
+        if (!isDrawing || isRevealed || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        scratchTo(getPointerPos(e));
+      });
+
+      function endScratch(e) {
+        if (!isDrawing || (e && e.pointerId !== activePointerId)) return;
+        isDrawing = false;
+        activePointerId = null;
+        lastPoint = null;
+        updateProgress();
+      }
+
+      scratchCanvas.addEventListener("pointerup", endScratch);
+      scratchCanvas.addEventListener("pointercancel", endScratch);
+
+      // Кнопка "Новое пожелание"
+      resetBtn.addEventListener("click", function () {
+        setRandomWish();
+        setupScratchLayer();
+      });
+
+      // Адаптация при изменении размера экрана
+      let resizeTimer = null;
+      window.addEventListener("resize", function () {
+        resizeFxCanvas();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          if (!isRevealed) {
+            setupScratchLayer();
+          }
+        }, 180);
+      });
+
+      // Запуск
+      window.onload = function () {
+        resizeFxCanvas();
+        initSnow();
+        animateFx();
+        setRandomWish();
+        setupScratchLayer();
+      };
+    })();
+  </script>
+</body>
+</html>
